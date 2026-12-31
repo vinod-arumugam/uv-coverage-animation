@@ -1,6 +1,6 @@
 # Short and long baselines: a uv-coverage animation
 
-An interactive teaching page that shows what short and long baselines contribute to a radio interferometer image.
+An interactive page that shows what short and long baselines contribute to a radio interferometer image.
 
 **[Open the animation](https://vinod-arumugam.github.io/uv-coverage-animation/uv_animation_interactive.html)**
 
@@ -26,12 +26,6 @@ As a rule of thumb, the longest baseline sets the finest detail (about 1 / longe
 
 In the uv panel, white tracks are in use and dark grey ones have been removed. In the other panels, orange is positive and blue is negative.
 
-### A sequence for class
-
-1. Pause, select **Use all baselines**, and compare the sky with the dirty image.
-2. Ask what will happen without short baselines, then drag **Shortest** to the right.
-3. Reset, then drag **Longest** slowly to the left and watch the close pair at the upper left merge.
-4. Move both sliders inwards. Only structure between the two size limits survives.
 
 ## How it works
 
