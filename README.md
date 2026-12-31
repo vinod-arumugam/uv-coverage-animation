@@ -79,6 +79,4 @@ This writes `uv_coverage_animation.gif`, a 22.5-second loop of about 16 MB. It i
 
 ## Credits
 
-Inspired by a talk at the RAIN Workshop 2026. The simulation, images and code here are new and contain no material from the recording.
-
 Built with the help of Claude.
