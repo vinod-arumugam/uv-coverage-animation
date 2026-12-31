@@ -43,10 +43,9 @@ function Panel({ title, note, size, axes, canvasRef, children }) {
 
 export default function App({ saved }) {
   const sim = useMemo(createSim, [])
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const [t, setT] = useState(saved.t ?? 0)
   const [manual, setManual] = useState(saved.manual ?? null) // slider values once the viewer takes over
-  const [playing, setPlaying] = useState(saved.playing ?? !still)
+  const [playing, setPlaying] = useState(saved.playing ?? false) // starts paused
   const sky = useRef(), uv = useRef(), beam = useRef(), image = useRef()
 
   const { s, l } = manual ?? stateAt(t)

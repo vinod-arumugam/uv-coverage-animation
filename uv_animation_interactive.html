@@ -11615,10 +11615,9 @@ function Panel({ title, note, size, axes, canvasRef, children }) {
 }
 function App({ saved }) {
 	const sim = import_react.useMemo(createSim, []);
-	const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 	const [t, setT] = import_react.useState(saved.t ?? 0);
 	const [manual, setManual] = import_react.useState(saved.manual ?? null);
-	const [playing, setPlaying] = import_react.useState(saved.playing ?? !still);
+	const [playing, setPlaying] = import_react.useState(saved.playing ?? false);
 	const sky = import_react.useRef(), uv = import_react.useRef(), beam = import_react.useRef(), image = import_react.useRef();
 	const { s, l } = manual ?? stateAt(t);
 	const lo = shortAt(s), hi = longAt(l);
