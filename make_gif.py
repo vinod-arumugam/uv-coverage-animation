@@ -122,25 +122,37 @@ def render(t):
     z, half = P["beamZoomPx"] // 2, 100
     uv = np.fft.fftshift(np.where(mask, 0.88, np.where(cov, 0.23, 0.106)))
     crop = lambda d, w: d[N // 2 - w : N // 2 + w, N // 2 - w : N // 2 + w]
+    pix, cell = P["fovDeg"] * 60 / N, CELL / 1000  # arcmin per pixel, kλ per uv cell
+    offset = ("Offset (arcmin)", "Offset (arcmin)")
+    # title, note, data, axis units per pixel, tick values, axis names
     panels = [
-        ("Sky", "simulated galaxy", stretch(sky)),
-        ("uv coverage", "bright = used", crop(uv, half)),
-        ("Dirty beam", f"centre, {N // (2 * z)}× zoom", stretch(crop(beam, z))),
-        ("Dirty image", "what you recover", stretch(image)),
+        ("Sky", "simulated galaxy", stretch(sky), pix, 20, offset),
+        ("uv coverage", "", crop(uv, half), cell, 4, ("u (kλ)", "v (kλ)")),
+        ("Dirty beam", f"centre, {N // (2 * z)}× zoom", stretch(crop(beam, z)), pix, 5, offset),
+        ("Dirty image", "what you recover", stretch(image), pix, 20, offset),
     ]
-    w, hgt = 0.455, 0.455 * 7.2 / 8.6
-    for i, (title, note, data) in enumerate(panels):
-        x, y = 0.03 + (i % 2) * 0.485, 0.475 - (i // 2) * 0.425
+    w, hgt = 0.395, 0.395 * 7.2 / 8.6
+    for i, (title, note, data, step, tick, names) in enumerate(panels):
+        x, y = 0.09 + (i % 2) * 0.485, 0.520 - (i // 2) * 0.42
         ax = fig.add_axes([x, y, w, hgt])
-        ax.axis("off")
         grey = i == 1
-        ax.imshow(data, cmap="gray" if grey else cmap, vmin=0 if grey else -1, vmax=1, interpolation="bilinear")
+        # Zero sits at the centre of pixel m, hence the half-pixel shifts.
+        m = len(data) // 2
+        extent = [v * step for v in (-m - 0.5, m - 0.5, -m + 0.5, m + 0.5)]
+        ax.imshow(data, cmap="gray" if grey else cmap, vmin=0 if grey else -1, vmax=1, interpolation="bilinear", extent=extent)
+        ax.set_xticks([-tick, 0, tick])
+        ax.set_yticks([-tick, 0, tick])
+        ax.tick_params(colors=SOFT, labelsize=9.5, length=4, pad=2)
+        ax.set_xlabel(names[0], color=SOFT, fontsize=10, labelpad=1)
+        ax.set_ylabel(names[1], color=SOFT, fontsize=10, labelpad=-3)
+        for spine in ax.spines.values():
+            spine.set_color("#6d6c69")
         fig.text(x, y + hgt + 0.007, title, color=INK, fontsize=12, weight="bold")
         fig.text(x + w, y + hgt + 0.007, note, color=SOFT, fontsize=10, ha="right")
         if grey:
             for r, on in ((lo, s > 0), (hi, l > 0)):
                 if on:
-                    ax.add_patch(plt.Circle((half, half), r / CELL, fill=False, ec=HOT, lw=1.5))
+                    ax.add_patch(plt.Circle((0, 0), r / 1000, fill=False, ec=HOT, lw=1.5))
     fig.text(0.03, 0.957, head, color=INK, fontsize=18, weight="bold")
     fig.text(0.03, 0.927, text, color=SOFT, fontsize=10.5)
     used = radius[mask]

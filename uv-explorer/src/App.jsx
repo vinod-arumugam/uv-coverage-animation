@@ -17,11 +17,26 @@ function paint(canvas, size, rgbAt) {
 const angle = (arcmin) => (arcmin < 2 ? `${Math.round(arcmin * 60)}″` : `${arcmin.toFixed(arcmin < 10 ? 1 : 0)}′`)
 const lam = (v) => `${Math.round(v).toLocaleString('en-GB')} λ`
 
-function Panel({ title, note, size, canvasRef, children }) {
+const PIX = (P.fovDeg * 60) / N // arcminutes per image pixel
+const OFFSET = { step: PIX, x: 'Offset (arcmin)', y: 'Offset (arcmin)' }
+const SKY_AXES = { ...OFFSET, ticks: [-20, 0, 20] }
+const BEAM_AXES = { ...OFFSET, ticks: [-5, 0, 5] }
+const UV_AXES = { step: CELL / 1000, x: 'u (kλ)', y: 'v (kλ)', ticks: [-4, 0, 4] }
+
+function Panel({ title, note, size, axes, canvasRef, children }) {
+  // Zero sits at the centre of pixel size/2, hence the half-pixel shift.
+  const at = (v) => `${((v / axes.step + size / 2 + 0.5) / size) * 100}%`
+  const text = (v) => String(v).replace('-', '−')
   return (
     <figure>
-      <figcaption><b>{title}</b> <span>{note}</span></figcaption>
-      <div className="plot"><canvas ref={canvasRef} width={size} height={size} role="img" aria-label={`${title}: ${note}`} />{children}</div>
+      <figcaption><b>{title}</b> <span>{note || '\u00a0'}</span></figcaption>
+      <div className="frame">
+        <span className="yname">{axes.y}</span>
+        <div className="yticks" aria-hidden="true">{axes.ticks.map((v) => <span key={v} style={{ bottom: `calc(${at(v)} - ${100 / size}%)` }}>{text(v)}</span>)}</div>
+        <div className="plot"><canvas ref={canvasRef} width={size} height={size} role="img" aria-label={note ? `${title}: ${note}` : title} />{children}</div>
+        <div className="xticks" aria-hidden="true">{axes.ticks.map((v) => <span key={v} style={{ left: at(v) }}>{text(v)}</span>)}</div>
+        <span className="xname">{axes.x}</span>
+      </div>
     </figure>
   )
 }
@@ -78,15 +93,15 @@ export default function App({ saved }) {
         <h1>What short and long baselines show you</h1>
       </header>
       <section className="grid">
-        <Panel title="Sky" note="simulated galaxy" size={N} canvasRef={sky} />
-        <Panel title="uv coverage" note="bright = used" size={2 * HALF} canvasRef={uv}>
-          <svg viewBox="-50 -50 100 100" aria-hidden="true">
+        <Panel title="Sky" note="simulated galaxy" size={N} axes={SKY_AXES} canvasRef={sky} />
+        <Panel title="uv coverage" size={2 * HALF} axes={UV_AXES} canvasRef={uv}>
+          <svg viewBox="-50.25 -50.25 100 100" aria-hidden="true">
             {s > 0 && <circle r={ring(lo)} />}
             {l > 0 && <circle r={ring(hi)} />}
           </svg>
         </Panel>
-        <Panel title="Dirty beam" note={`centre, ${N / P.beamZoomPx}× zoom`} size={P.beamZoomPx} canvasRef={beam} />
-        <Panel title="Dirty image" note="what you recover" size={N} canvasRef={image} />
+        <Panel title="Dirty beam" note={`centre, ${N / P.beamZoomPx}× zoom`} size={P.beamZoomPx} axes={BEAM_AXES} canvasRef={beam} />
+        <Panel title="Dirty image" note="what you recover" size={N} axes={SKY_AXES} canvasRef={image} />
         <div className="bar">
           <i style={{ background: `linear-gradient(90deg, ${Array.from({ length: 41 }, (_, k) => `rgb(${colour(Math.sign(k - 20) * ((k - 20) / 20) ** 2)})`)})` }} />
           <p><span>−1</span><span>−0.25</span><span>0</span><span>0.25</span><span>1</span></p>
@@ -109,7 +124,7 @@ export default function App({ saved }) {
           <div><dt>Finest detail</dt><dd>{angle(ARCMIN / large)}</dd><dd>about 1 / longest</dd></div>
           <div><dt>Largest structure</dt><dd>{angle(ARCMIN / small)}</dd><dd>about 1 / shortest</dd></div>
         </dl>
-        <p className="foot">Simulated data: an invented 24-antenna array tracking for 12 hours over a 1° field, with no noise and no CLEAN. Inspired by a talk at the RAIN Workshop 2026.</p>
+        <p className="foot">Simulated data: an invented 24-antenna array tracking for 12 hours over a 1° field.</p>
       </section>
     </main>
   )

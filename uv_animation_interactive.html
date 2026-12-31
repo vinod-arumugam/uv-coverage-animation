@@ -11535,20 +11535,82 @@ function paint(canvas, size, rgbAt) {
 }
 var angle = (arcmin) => arcmin < 2 ? `${Math.round(arcmin * 60)}″` : `${arcmin.toFixed(arcmin < 10 ? 1 : 0)}′`;
 var lam = (v) => `${Math.round(v).toLocaleString("en-GB")} λ`;
-function Panel({ title, note, size, canvasRef, children }) {
+var OFFSET = {
+	step: params_default.fovDeg * 60 / N,
+	x: "Offset (arcmin)",
+	y: "Offset (arcmin)"
+};
+var SKY_AXES = {
+	...OFFSET,
+	ticks: [
+		-20,
+		0,
+		20
+	]
+};
+var BEAM_AXES = {
+	...OFFSET,
+	ticks: [
+		-5,
+		0,
+		5
+	]
+};
+var UV_AXES = {
+	step: CELL / 1e3,
+	x: "u (kλ)",
+	y: "v (kλ)",
+	ticks: [
+		-4,
+		0,
+		4
+	]
+};
+function Panel({ title, note, size, axes, canvasRef, children }) {
+	const at = (v) => `${(v / axes.step + size / 2 + .5) / size * 100}%`;
+	const text = (v) => String(v).replace("-", "−");
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("figure", { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("figcaption", { children: [
 		/* @__PURE__ */ import_jsx_runtime.jsx("b", { children: title }),
 		" ",
-		/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: note })
+		/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: note || "\xA0" })
 	] }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		className: "plot",
-		children: [/* @__PURE__ */ import_jsx_runtime.jsx("canvas", {
-			ref: canvasRef,
-			width: size,
-			height: size,
-			role: "img",
-			"aria-label": `${title}: ${note}`
-		}), children]
+		className: "frame",
+		children: [
+			/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+				className: "yname",
+				children: axes.y
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "yticks",
+				"aria-hidden": "true",
+				children: axes.ticks.map((v) => /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+					style: { bottom: `calc(${at(v)} - ${100 / size}%)` },
+					children: text(v)
+				}, v))
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "plot",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx("canvas", {
+					ref: canvasRef,
+					width: size,
+					height: size,
+					role: "img",
+					"aria-label": note ? `${title}: ${note}` : title
+				}), children]
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "xticks",
+				"aria-hidden": "true",
+				children: axes.ticks.map((v) => /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+					style: { left: at(v) },
+					children: text(v)
+				}, v))
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+				className: "xname",
+				children: axes.x
+			})
+		]
 	})] });
 }
 function App({ saved }) {
@@ -11634,15 +11696,16 @@ function App({ saved }) {
 					title: "Sky",
 					note: "simulated galaxy",
 					size: N,
+					axes: SKY_AXES,
 					canvasRef: sky
 				}),
 				/* @__PURE__ */ import_jsx_runtime.jsx(Panel, {
 					title: "uv coverage",
-					note: "bright = used",
 					size: 200,
+					axes: UV_AXES,
 					canvasRef: uv,
 					children: /* @__PURE__ */ import_jsx_runtime.jsxs("svg", {
-						viewBox: "-50 -50 100 100",
+						viewBox: "-50.25 -50.25 100 100",
 						"aria-hidden": "true",
 						children: [s > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("circle", { r: ring(lo) }), l > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("circle", { r: ring(hi) })]
 					})
@@ -11651,12 +11714,14 @@ function App({ saved }) {
 					title: "Dirty beam",
 					note: `centre, ${N / params_default.beamZoomPx}× zoom`,
 					size: params_default.beamZoomPx,
+					axes: BEAM_AXES,
 					canvasRef: beam
 				}),
 				/* @__PURE__ */ import_jsx_runtime.jsx(Panel, {
 					title: "Dirty image",
 					note: "what you recover",
 					size: N,
+					axes: SKY_AXES,
 					canvasRef: image
 				}),
 				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
@@ -11753,7 +11818,7 @@ function App({ saved }) {
 				] })] }),
 				/* @__PURE__ */ import_jsx_runtime.jsx("p", {
 					className: "foot",
-					children: "Simulated data: an invented 24-antenna array tracking for 12 hours over a 1° field, with no noise and no CLEAN. Inspired by a talk at the RAIN Workshop 2026."
+					children: "Simulated data: an invented 24-antenna array tracking for 12 hours over a 1° field."
 				})
 			]
 		})
@@ -11774,7 +11839,16 @@ h1 { font-size: clamp(26px, 3.4vw, 38px); line-height: 1.08; margin: 0; letter-s
 figure { margin: 0; }
 figcaption { font-size: 15px; margin-bottom: 4px; }
 figcaption span { color: var(--soft); font-size: 13px; }
-.plot { position: relative; aspect-ratio: 1; }
+.frame { display: grid; grid-template-columns: 18px 26px minmax(0, 1fr); font-size: 13px; line-height: 16px; color: var(--soft); }
+.plot { position: relative; aspect-ratio: 1; outline: 1px solid #6d6c69; }
+.yname { writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; white-space: nowrap; }
+.yticks, .xticks { position: relative; font-variant-numeric: tabular-nums; }
+.yticks span { position: absolute; right: 8px; transform: translateY(50%); }
+.yticks span::after { content: ""; position: absolute; right: -8px; top: 50%; width: 5px; border-top: 1px solid var(--soft); }
+.xticks { grid-column: 3; height: 24px; }
+.xticks span { position: absolute; top: 7px; transform: translateX(-50%); }
+.xticks span::before { content: ""; position: absolute; left: 50%; top: -6px; height: 5px; border-left: 1px solid var(--soft); }
+.xname { grid-column: 3; text-align: center; }
 canvas, .plot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 circle { fill: none; stroke: var(--hot); stroke-width: .7; }
 .bar { grid-column: 1 / -1; font-size: 13px; color: var(--soft); }
